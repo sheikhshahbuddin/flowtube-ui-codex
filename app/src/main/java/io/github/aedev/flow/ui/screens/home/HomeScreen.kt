@@ -44,6 +44,7 @@ import io.github.aedev.flow.data.local.HomeFeedColumns
 import io.github.aedev.flow.data.local.HomeViewMode
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.VideoHistoryEntry
+import io.github.aedev.flow.data.local.VideoStyle
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
 import io.github.aedev.flow.player.DeepFlowManager
@@ -55,6 +56,7 @@ import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
 import io.github.aedev.flow.ui.components.rememberFeedGridLayout
 import io.github.aedev.flow.ui.components.shared.FlowPullToRefreshBox
 import io.github.aedev.flow.ui.screens.home.chips.HomeChipRow
+import io.github.aedev.flow.ui.theme.LocalVideoDesign
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -82,6 +84,7 @@ fun HomeScreen(
     val showAppLogoIcon by preferences.showAppLogoIcon.collectAsStateWithLifecycle(initialValue = true)
     val deepFlowActive by preferences.deepFlowActive.collectAsStateWithLifecycle(initialValue = false)
 
+    val style = LocalVideoDesign.current.style
     val gridStates = rememberHomeGridStates()
     val coroutineScope = rememberCoroutineScope()
     val chips by viewModel.chips.collectAsStateWithLifecycle()
@@ -190,8 +193,19 @@ fun HomeScreen(
                         uiState = uiState,
                         chips = chips,
                         gridStates = gridStates,
-                        feedLayout = rememberFeedGridLayout(maxWidth, homeFeedColumns),
-                        isListView = homeViewMode == HomeViewMode.LIST,
+                        feedLayout =
+                            rememberFeedGridLayout(
+                                maxWidth,
+                                when {
+                                    homeFeedColumns != HomeFeedColumns.AUTO || maxWidth >= 600.dp -> homeFeedColumns
+                                    style == VideoStyle.NOTHING && maxWidth >= 360.dp -> HomeFeedColumns.TWO
+                                    style == VideoStyle.CINEMA || style == VideoStyle.EDITORIAL -> HomeFeedColumns.ONE
+                                    else -> homeFeedColumns
+                                },
+                            ),
+                        isListView =
+                            homeViewMode == HomeViewMode.LIST ||
+                                (style == VideoStyle.EDITORIAL && homeFeedColumns == HomeFeedColumns.AUTO && maxWidth < 600.dp),
                         homeFeedEnabled = homeFeedEnabled,
                         onVideoClick = onVideoClick,
                         onPlayMix = onPlayMix,

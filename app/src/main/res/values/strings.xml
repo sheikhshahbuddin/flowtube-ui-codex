@@ -5346,4 +5346,24 @@
     <string name="ai_report_rate_limited">Too many reports sent, try again later</string>
     <string name="ai_report_rejected">AiSList rejected the report</string>
     <string name="ai_report_failed">Report failed, check your connection</string>
+    <string name="video_design_title">Video style</string>
+    <string name="video_design_hint">Presets style video pages and the player. Choose Original to use your app palette and layout.</string>
+    <string name="video_dock_title">Floating navigation</string>
+    <string name="video_dock_hint">Choose a floating finish or keep your navigation settings. Music uses its own appearance.</string>
+    <string name="video_style_original">Original</string>
+    <string name="video_style_expressive">Expressive</string>
+    <string name="video_style_editorial">Editorial</string>
+    <string name="video_style_nothing">Nothing</string>
+    <string name="video_style_spatial">Spatial</string>
+    <string name="video_style_neo_brutal">Neo-brutal</string>
+    <string name="video_style_cinema">Cinema</string>
+    <string name="video_style_futuristic">Futuristic</string>
+    <string name="video_style_frosted">Glassmorphism</string>
+    <string name="video_style_liquid">Liquid Glass</string>
+    <string name="video_style_amoled">AMOLED</string>
+    <string name="video_dock_auto">Match style</string>
+    <string name="video_dock_existing">Use navigation settings</string>
+    <string name="video_dock_solid">Solid</string>
+    <string name="video_dock_frosted">Frosted</string>
+    <string name="video_dock_liquid">Liquid Glass</string>
 </resources>

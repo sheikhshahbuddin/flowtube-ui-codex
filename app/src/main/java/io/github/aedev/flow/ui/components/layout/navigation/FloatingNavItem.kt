@@ -56,6 +56,7 @@ internal fun FloatingNavItem(
     hidden: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    labelColor: Color = contentColor,
 ) {
     val motion = MaterialTheme.motionScheme
     val interaction = remember { MutableInteractionSource() }
@@ -91,7 +92,7 @@ internal fun FloatingNavItem(
             if (names != FloatingNavNames.NONE) {
                 Text(
                     text = name,
-                    color = contentColor,
+                    color = labelColor,
                     style =
                         if (names ==
                             FloatingNavNames.BELOW

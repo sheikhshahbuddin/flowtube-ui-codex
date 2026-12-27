@@ -59,6 +59,7 @@ internal fun ThemeScreen(
     onNavigate: (SettingsTarget) -> Unit,
     viewModel: ThemeViewModel = hiltViewModel(),
 ) {
+    val videoDesign by viewModel.videoDesign.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val swatches by viewModel.swatches.collectAsStateWithLifecycle()
     val isSystemDark = isSystemInDarkTheme()
@@ -84,6 +85,10 @@ internal fun ThemeScreen(
         onBack = onBack,
         highlight = highlight,
     ) {
+        header(key = "theme.video.header", text = R.string.video_design_title)
+        item("theme.video.picker") {
+            VideoDesignPicker(videoDesign, viewModel::chooseVideoStyle, viewModel::chooseVideoDock)
+        }
         group(key = "theme.mode") {
             switch(
                 ThemeIndex.followSystem,

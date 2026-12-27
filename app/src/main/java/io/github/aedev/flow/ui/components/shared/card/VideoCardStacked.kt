@@ -15,10 +15,12 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.aedev.flow.data.local.VideoStyle
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.ui.components.shared.ChannelAvatarStack
 import io.github.aedev.flow.ui.components.shared.LocalDpadNavigation
 import io.github.aedev.flow.ui.components.shared.videoMetadataLine
+import io.github.aedev.flow.ui.theme.LocalVideoDesign
 
 /**
  * The thumbnail across the full width with the details beneath: feeds and grids. A dense card has no
@@ -45,7 +47,8 @@ internal fun VideoCardStacked(
             modifier
                 .fillMaxWidth()
                 .videoCardClickable(state, onClick)
-                .then(if (useInternalPadding) Modifier.padding(horizontal = density.inset) else Modifier),
+                .then(if (useInternalPadding) Modifier.padding(horizontal = density.inset) else Modifier)
+                .videoCardFinish(useInternalPadding, dense),
     ) {
         VideoCardThumbnail(
             state = state,
@@ -135,7 +138,12 @@ private fun StackedCardText(
     ) {
         Text(
             text = state.title,
-            style = if (dense) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+            style =
+                when {
+                    dense -> MaterialTheme.typography.titleSmall
+                    LocalVideoDesign.current.style == VideoStyle.CINEMA -> MaterialTheme.typography.titleLarge
+                    else -> MaterialTheme.typography.titleMedium
+                },
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

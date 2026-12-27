@@ -27,6 +27,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.audio.eq.EqState
 import io.github.aedev.flow.data.local.MiniBarSwipeAction
 import io.github.aedev.flow.data.local.PlayerPreferences
+import io.github.aedev.flow.data.local.VideoDesign
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
 import io.github.aedev.flow.player.BackgroundPlaybackPolicy
@@ -60,6 +61,7 @@ import io.github.aedev.flow.ui.screens.player.state.SheetOnNewVideo
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.player.state.sheetOnNewVideo
 import io.github.aedev.flow.ui.screens.playon.RemoteMiniBar
+import io.github.aedev.flow.ui.theme.VideoDesignTheme
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -192,6 +194,7 @@ internal fun FlowPlayerSessionEffects(
 @UnstableApi
 @Composable
 internal fun FlowPlayerOverlays(
+    videoDesign: VideoDesign,
     navController: NavHostController,
     mediaNavigator: FlowMediaNavigator,
     playerViewModel: VideoPlayerViewModel,
@@ -254,87 +257,89 @@ internal fun FlowPlayerOverlays(
         LocalEqualizerState provides equalizerState,
         LocalFlowBottomInsets provides bottomInsets,
     ) {
-        VideoPlayerHost(
-            video = activeVideo,
-            isVisible = playerVisible && !isShortsPlayerRoute,
-            playerSheetState = playerSheetState,
-            bottomPadding = bottomPadding.coerceAtLeast(0.dp),
-            startInset = startInset,
-            miniDock = miniDock,
-            miniPlayerScale = miniPlayerScale,
-            miniPlayerShowSkipControls = miniPlayerShowSkipControls,
-            miniPlayerShowNextPrevControls = miniPlayerShowNextPrevControls,
-            onClose = {
-                playerVisible = false
-                if (playerUiState.isRestoredSession) {
-                    playerViewModel.dismissContinueWatching()
-                }
-                playerViewModel.clearVideo()
-            },
-            onMinimize = {
-                playerSheetState.snapTo(PlayerSheetValue.Collapsed)
-                GlobalPlayerState.hideMiniPlayer()
-                playerVisible = false
-            },
-            onNavigateToChannel = mediaNavigator::openChannel,
-            onNavigateToShorts = { videoId ->
-                playerSheetState.collapse()
-                navController.openShorts(ShortsQueueSource.SeededFeed(videoId))
-            },
-        )
-
-        val barVideo = playerUiState.cachedVideo
-        var showBarQueue by remember { mutableStateOf(false) }
-        // The grown bar stays over the player while it builds. The player opens from the bar's spot
-        // over a full ground, so its first frames match the bar and the bar can simply step aside.
-        var barHandoffId by remember { mutableStateOf<String?>(null) }
-        LaunchedEffect(barHandoffId) {
-            if (barHandoffId == null) return@LaunchedEffect
-            withTimeoutOrNull(BAR_HANDOFF_TIMEOUT_MS) {
-                snapshotFlow { playerSheetState.openOrigin != null }.first { it }
-                repeat(BAR_HANDOFF_FRAMES) { withFrameNanos { } }
-            }
-            barHandoffId = null
-        }
-        if ((showVideoBar || barHandoffId == barVideo?.id) && barVideo != null) {
-            VideoBackgroundBar(
-                video = barVideo,
-                bounds = miniBarBounds,
-                containerWidthPx = with(density) { containerWidth.toPx() },
-                containerHeightPx = with(density) { containerHeight.toPx() },
-                restingBottomPx = { bottomInsets.miniPlayerBaselinePx(density) },
-                dockShiftPx = bottomInsets::miniPlayerDockShiftPx,
-                onRestore = { videoWindowBounds ->
-                    openOrigins.holdOriginFor(barVideo.id, videoWindowBounds)
-                    barHandoffId = barVideo.id
-                    playerViewModel.showVideoPlayer()
+        VideoDesignTheme(videoDesign) {
+            VideoPlayerHost(
+                video = activeVideo,
+                isVisible = playerVisible && !isShortsPlayerRoute,
+                playerSheetState = playerSheetState,
+                bottomPadding = bottomPadding.coerceAtLeast(0.dp),
+                startInset = startInset,
+                miniDock = miniDock,
+                miniPlayerScale = miniPlayerScale,
+                miniPlayerShowSkipControls = miniPlayerShowSkipControls,
+                miniPlayerShowNextPrevControls = miniPlayerShowNextPrevControls,
+                onClose = {
+                    playerVisible = false
+                    if (playerUiState.isRestoredSession) {
+                        playerViewModel.dismissContinueWatching()
+                    }
+                    playerViewModel.clearVideo()
                 },
-                onClose = closeVideo,
-                onOpenQueue = { showBarQueue = true },
-                swipeLeftAction = swipeLeftAction,
-                swipeRightAction = swipeRightAction,
-                swipeActions = videoBarActions,
+                onMinimize = {
+                    playerSheetState.snapTo(PlayerSheetValue.Collapsed)
+                    GlobalPlayerState.hideMiniPlayer()
+                    playerVisible = false
+                },
+                onNavigateToChannel = mediaNavigator::openChannel,
+                onNavigateToShorts = { videoId ->
+                    playerSheetState.collapse()
+                    navController.openShorts(ShortsQueueSource.SeededFeed(videoId))
+                },
             )
+
+            val barVideo = playerUiState.cachedVideo
+            var showBarQueue by remember { mutableStateOf(false) }
+            // The grown bar stays over the player while it builds. The player opens from the bar's spot
+            // over a full ground, so its first frames match the bar and the bar can simply step aside.
+            var barHandoffId by remember { mutableStateOf<String?>(null) }
+            LaunchedEffect(barHandoffId) {
+                if (barHandoffId == null) return@LaunchedEffect
+                withTimeoutOrNull(BAR_HANDOFF_TIMEOUT_MS) {
+                    snapshotFlow { playerSheetState.openOrigin != null }.first { it }
+                    repeat(BAR_HANDOFF_FRAMES) { withFrameNanos { } }
+                }
+                barHandoffId = null
+            }
+            if ((showVideoBar || barHandoffId == barVideo?.id) && barVideo != null) {
+                VideoBackgroundBar(
+                    video = barVideo,
+                    bounds = miniBarBounds,
+                    containerWidthPx = with(density) { containerWidth.toPx() },
+                    containerHeightPx = with(density) { containerHeight.toPx() },
+                    restingBottomPx = { bottomInsets.miniPlayerBaselinePx(density) },
+                    dockShiftPx = bottomInsets::miniPlayerDockShiftPx,
+                    onRestore = { videoWindowBounds ->
+                        openOrigins.holdOriginFor(barVideo.id, videoWindowBounds)
+                        barHandoffId = barVideo.id
+                        playerViewModel.showVideoPlayer()
+                    },
+                    onClose = closeVideo,
+                    onOpenQueue = { showBarQueue = true },
+                    swipeLeftAction = swipeLeftAction,
+                    swipeRightAction = swipeRightAction,
+                    swipeActions = videoBarActions,
+                )
+            }
+            if (showRemoteBar) {
+                RemoteMiniBar(
+                    bounds = miniBarBounds,
+                    containerHeightPx = with(density) { containerHeight.toPx() },
+                    restingBottomPx = { bottomInsets.miniPlayerBaselinePx(density) },
+                    dockShiftPx = bottomInsets::miniPlayerDockShiftPx,
+                )
+            }
+            if (showVideoBar && showBarQueue) {
+                // The service layer keeps a background video audio-only when the queue moves on.
+                PlayerQueueSheetHost(
+                    asSidePanel = false,
+                    expandedHeight = null,
+                    onDismiss = { showBarQueue = false },
+                    loadStreamsInPlayer = true,
+                    footer = { BackgroundQueueTransport(videoBarActions) },
+                )
+            }
+            LaunchedEffect(showVideoBar) { if (!showVideoBar) showBarQueue = false }
         }
-        if (showRemoteBar) {
-            RemoteMiniBar(
-                bounds = miniBarBounds,
-                containerHeightPx = with(density) { containerHeight.toPx() },
-                restingBottomPx = { bottomInsets.miniPlayerBaselinePx(density) },
-                dockShiftPx = bottomInsets::miniPlayerDockShiftPx,
-            )
-        }
-        if (showVideoBar && showBarQueue) {
-            // The service layer keeps a background video audio-only when the queue moves on.
-            PlayerQueueSheetHost(
-                asSidePanel = false,
-                expandedHeight = null,
-                onDismiss = { showBarQueue = false },
-                loadStreamsInPlayer = true,
-                footer = { BackgroundQueueTransport(videoBarActions) },
-            )
-        }
-        LaunchedEffect(showVideoBar) { if (!showVideoBar) showBarQueue = false }
 
         val track = currentMusicTrack
         if (showMusicSheet && track != null) {

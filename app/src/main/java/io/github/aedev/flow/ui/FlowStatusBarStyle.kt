@@ -11,6 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -38,10 +40,10 @@ internal fun ApplyStatusBarStyle(
     videoPlayerExpanded: Boolean = false,
     // A page's full-bleed hero is under the status bar, so its icons must be light to read on the photo.
     heroUnderStatusBar: Boolean = false,
+    pageBackground: Color = MaterialTheme.colorScheme.background,
 ) {
     val activity = LocalContext.current as? Activity ?: return
     val view = LocalView.current
-    val colorScheme = MaterialTheme.colorScheme
     val musicBackgroundStyle by preferences.musicPlayerBackgroundStyle.collectAsState(initial = MusicPlayerBackgroundStyle.BLUR_GRADIENT)
     val musicFollowLightTheme by preferences.musicPlayerFollowLightTheme.collectAsState(initial = false)
     val isMusicPlayerImmersive = musicPlayer?.isImmersive == true
@@ -68,13 +70,13 @@ internal fun ApplyStatusBarStyle(
             if (shouldDrawBehindStatusBar) {
                 android.graphics.Color.TRANSPARENT
             } else {
-                colorScheme.background.toArgb()
+                pageBackground.toArgb()
             }
 
         val musicImmersiveOnLightSurface =
             isMusicPlayerImmersive && musicPlayerOnThemeSurface && !isDarkTheme && !isFullscreen && !isShortsPlayer
         insetsController.isAppearanceLightStatusBars =
-            (!isDarkTheme && !shouldDrawBehindStatusBar) || musicImmersiveOnLightSurface
+            (pageBackground.luminance() > 0.5f && !shouldDrawBehindStatusBar) || musicImmersiveOnLightSurface
     }
 }
 

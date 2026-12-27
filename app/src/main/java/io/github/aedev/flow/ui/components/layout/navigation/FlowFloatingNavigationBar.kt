@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.components.layout.navigation
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -55,7 +57,9 @@ import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.data.local.NavBarLook
+import io.github.aedev.flow.data.local.VideoDock
 import io.github.aedev.flow.ui.components.shared.MediaMiniBarDefaults
+import io.github.aedev.flow.ui.theme.LocalVideoDesign
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -145,6 +149,19 @@ internal fun FlowFloatingNavigationBar(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "navScrubScale",
     )
+    val dock = LocalVideoDesign.current.resolvedDock
+    val scheme = MaterialTheme.colorScheme
+    val glass = dock == VideoDock.FROSTED || dock == VideoDock.LIQUID
+    val liquid = dock == VideoDock.LIQUID
+    val toolbarColors =
+        if (glass) {
+            FloatingToolbarDefaults.standardFloatingToolbarColors(
+                toolbarContainerColor = scheme.surfaceContainerHigh.copy(alpha = if (liquid) 0.81f else 0.93f),
+                toolbarContentColor = scheme.onSurface,
+            )
+        } else {
+            FloatingToolbarDefaults.standardFloatingToolbarColors()
+        }
     var menuOpen by remember { mutableStateOf(false) }
 
     Box(
@@ -158,7 +175,7 @@ internal fun FlowFloatingNavigationBar(
     ) {
         HorizontalFloatingToolbar(
             expanded = true,
-            colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
+            colors = toolbarColors,
             // Items bring their own height; the toolbar's vertical padding would make the bar taller than 64 dp.
             contentPadding = PaddingValues(horizontal = sidePadding),
             modifier =
@@ -174,7 +191,13 @@ internal fun FlowFloatingNavigationBar(
                         scaleX = scrubScale
                         scaleY = scrubScale
                         transformOrigin = TransformOrigin(0.5f, 1f)
-                    },
+                    }.then(
+                        if (glass) {
+                            Modifier.border(1.dp, scheme.onSurface.copy(alpha = if (liquid) 0.24f else 0.12f), CircleShape)
+                        } else {
+                            Modifier
+                        },
+                    ),
         ) {
             FloatingNavRow(
                 slots = slots,
@@ -237,7 +260,8 @@ private fun FloatingNavRow(
     val currentGeometry by rememberUpdatedState(geometry)
     val ltr by rememberUpdatedState(LocalLayoutDirection.current == LayoutDirection.Ltr)
     val currentSelect by rememberUpdatedState(onSelect)
-    val indicatorColor = colors.selectedIndicatorColor
+    val liquid = LocalVideoDesign.current.resolvedDock == VideoDock.LIQUID
+    val indicatorColor = if (liquid) MaterialTheme.colorScheme.primary else colors.selectedIndicatorColor
     val belowNames = geometry.names == FloatingNavNames.BELOW
 
     Layout(
@@ -247,6 +271,13 @@ private fun FloatingNavRow(
                     val selected = index == open
                     val target = geometry.widths.getOrElse(index) { 0f }
                     val width = animateFloatAsState(target, motion.defaultSpatialSpec(), label = "navItemWidth")
+                    val tint =
+                        when {
+                            !selected -> colors.unselectedIconColor
+                            liquid -> MaterialTheme.colorScheme.onPrimary
+                            belowNames -> colors.selectedIconColor
+                            else -> colors.selectedTextColorStartIconPosition
+                        }
                     FloatingNavItem(
                         icon = slot.tab?.icon(selected) ?: Icons.Filled.MoreHoriz,
                         name = slot.name,
@@ -254,12 +285,8 @@ private fun FloatingNavRow(
                         names = geometry.names,
                         width = width,
                         namedWidth = target,
-                        contentColor =
-                            when {
-                                !selected -> colors.unselectedIconColor
-                                belowNames -> colors.selectedIconColor
-                                else -> colors.selectedTextColorStartIconPosition
-                            },
+                        contentColor = tint,
+                        labelColor = if (liquid && selected && belowNames) MaterialTheme.colorScheme.onSurface else tint,
                         pop = pop,
                         hidden = folded && !selected,
                         onClick = { currentSelect(index) },

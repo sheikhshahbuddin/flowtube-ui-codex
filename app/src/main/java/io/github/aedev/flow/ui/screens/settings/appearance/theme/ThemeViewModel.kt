@@ -8,6 +8,12 @@ import androidx.compose.ui.graphics.Color
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aedev.flow.data.local.LocalDataManager
+import io.github.aedev.flow.data.local.VideoDesign
+import io.github.aedev.flow.data.local.VideoDock
+import io.github.aedev.flow.data.local.VideoStyle
+import io.github.aedev.flow.data.local.setVideoDock
+import io.github.aedev.flow.data.local.setVideoStyle
+import io.github.aedev.flow.data.local.videoDesign
 import io.github.aedev.flow.ui.screens.settings.SettingsViewModel
 import io.github.aedev.flow.ui.theme.CustomTheme
 import io.github.aedev.flow.ui.theme.ThemeCatalog
@@ -61,6 +67,12 @@ class ThemeViewModel
         @ApplicationContext private val context: Context,
         private val dataManager: LocalDataManager,
     ) : SettingsViewModel() {
+        internal val videoDesign = context.videoDesign.asState(VideoDesign())
+
+        internal fun chooseVideoStyle(style: VideoStyle) = write { context.setVideoStyle(style) }
+
+        internal fun chooseVideoDock(dock: VideoDock) = write { context.setVideoDock(dock) }
+
         val settings: StateFlow<ThemeSettings> =
             combine(
                 combine(dataManager.themeMode, dataManager.themeVariant, ::Pair),
